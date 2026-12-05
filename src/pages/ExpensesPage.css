@@ -1,0 +1,118 @@
+.expenses-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+.expense-form {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.5fr) minmax(120px, 1fr) minmax(175px, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  width: 100%;
+}
+
+.expense-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.expense-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.expense-field input,
+.expense-field select,
+.expense-filter-input {
+  all: unset;
+  box-sizing: border-box;
+  color-scheme: light;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background-color: #ffffff;
+  color: #111827;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.expense-filter-input {
+  width: 220px;
+  max-width: 100%;
+}
+
+.expense-field input:focus,
+.expense-field select:focus,
+.expense-filter-input:focus {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+}
+
+.expense-submit-btn {
+  height: 36px;
+  white-space: nowrap;
+}
+
+.expenses-table-wrap {
+  width: 100%;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.expense-type-badge,
+.expense-status-due,
+.expense-status-pending {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.expense-type-badge {
+  background-color: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.expense-status-due {
+  background-color: #e11d48;
+  color: #ffffff;
+}
+
+.expense-status-pending {
+  background-color: #fdf2f8;
+  color: #881337;
+  border: 1px solid #fbcfe8;
+}
+
+.expense-amount-text {
+  color: #be123c;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .expense-form {
+    grid-template-columns: 1fr;
+  }
+
+  .expense-submit-btn {
+    width: 100%;
+  }
+
+  .expense-filter-input {
+    width: 100%;
+  }
+}

@@ -1,0 +1,145 @@
+.register-page {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #fdfcfd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  color-scheme: light;
+}
+
+.register-card {
+  width: 100%;
+  max-width: 520px;
+  background-color: #ffffff;
+  border: 1px solid #fce7f3;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(225, 29, 72, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.register-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.register-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background-color: #e11d48;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.register-brand h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+
+.register-brand p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b7280;
+  line-height: 1.35;
+}
+
+.register-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.register-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.register-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+  line-height: 1.25;
+}
+
+.register-field input,
+.register-field select {
+  box-sizing: border-box;
+  color-scheme: light;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background-color: #ffffff;
+  color: #111827;
+  outline: none;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.register-field input:focus,
+.register-field select:focus {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+}
+
+.register-submit-btn {
+  grid-column: 1 / -1;
+  height: 42px;
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  background-color: #e11d48;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.register-submit-btn:hover {
+  background-color: #be123c;
+}
+
+@media (max-width: 560px) {
+  .register-card {
+    padding: 18px;
+  }
+
+  .register-form {
+    grid-template-columns: 1fr;
+  }
+}

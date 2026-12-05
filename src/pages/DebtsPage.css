@@ -1,0 +1,147 @@
+.debts-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+/* Qaybta kore (Header row) ee Daynta macaamiisha */
+.debts-page .page-header,
+.debts-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #fce7f3;
+  width: 100%;
+}
+
+.debts-page .page-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.debts-page .page-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Sanduuqa raadinta (Search bar) */
+.debts-page .debt-filter-input,
+.debts-page input[type="text"],
+.debts-page input[type="search"],
+.debts-page input[type="number"],
+.debts-page select {
+  all: unset;
+  box-sizing: border-box;
+  color-scheme: light;
+  display: inline-block;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background-color: #ffffff;
+  color: #111827;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.debts-page .debt-filter-input {
+  width: 240px;
+  max-width: 100%;
+}
+
+.debts-page .debt-pay-input {
+  width: 90px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.debts-page .debt-filter-input:focus,
+.debts-page .debt-pay-input:focus,
+.debts-page input:focus,
+.debts-page select:focus {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+}
+
+/* Kaadhadhka kooban iyo miiska daynta */
+.debts-summary-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.debt-mini-card {
+  background-color: #ffffff;
+  border: 1px solid #fce7f3;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.debt-mini-card span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.debt-mini-card strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.debt-mini-card.highlight strong {
+  color: #e11d48;
+}
+
+.debts-table-wrap {
+  width: 100%;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.debt-status-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+  white-space: nowrap;
+}
+
+.debt-pay-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 820px) {
+  .debts-summary-row {
+    grid-template-columns: 1fr;
+  }
+
+  .debts-page .debt-filter-input {
+    width: 100%;
+  }
+
+  .debts-page .page-header-right {
+    margin-left: 0;
+  }
+}
