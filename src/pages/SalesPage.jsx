@@ -6,6 +6,8 @@ import "./SalesPage.css";
 export default function SalesPage({
   date,
   products = [],
+  missingDebtTotal = 0,
+  onOpenDebts,
   onCompleteSale,
 }) {
   const [search, setSearch] = useState("");
@@ -101,25 +103,9 @@ export default function SalesPage({
     const trimmedName = customerName.trim();
     const trimmedPhone = customerPhone.trim();
 
-    if (isDebtSale) {
-      if (!trimmedName && !trimmedPhone) {
-        setFormError(
-          "Fadlan gali magaca iyo numberka macamilka"
-        );
-        return;
-      }
-      if (!trimmedName) {
-        setFormError(
-          "Fadlan gali magaca iyo numberka macamilka"
-        );
-        return;
-      }
-      if (!trimmedPhone) {
-        setFormError(
-          "Fadlan gali magaca iyo numberka macamilka"
-        );
-        return;
-      }
+    if (isDebtSale && (!trimmedName || !trimmedPhone)) {
+      setFormError("Fadlan gali magaca iyo numberka macamilka");
+      return;
     }
 
     setFormError("");
@@ -144,6 +130,22 @@ export default function SalesPage({
         subtitle="Guji alaabta si aad ugu darto biilka macmiilka."
         date={date}
       />
+
+      <div className="sales-debt-banner">
+        <div className="sales-debt-banner-info">
+          <span className="sales-debt-banner-label">Daynta ka maqan</span>
+          <strong className="sales-debt-banner-value">
+            {money(missingDebtTotal)}
+          </strong>
+        </div>
+        <button
+          type="button"
+          className="sales-debt-banner-btn"
+          onClick={() => onOpenDebts && onOpenDebts()}
+        >
+          Fur bogga Dayn →
+        </button>
+      </div>
 
       <div className="sales-layout">
         <section className="sales-catalog-panel">
@@ -340,5 +342,3 @@ export default function SalesPage({
     </div>
   );
 }
-
-

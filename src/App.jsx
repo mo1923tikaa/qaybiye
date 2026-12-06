@@ -44,7 +44,7 @@ function getSaleTotal(sale) {
 
 function getSaleGrossProfit(sale, products) {
   if (!Array.isArray(sale.items)) return 0;
-  return sale.items.reduce((sum, item) => {
+  const fullGross = sale.items.reduce((sum, item) => {
     const matchedProd = products.find((p) => p.id === item.id);
     const unitCost =
       typeof item.cost === "number"
@@ -54,6 +54,19 @@ function getSaleGrossProfit(sale, products) {
     const qty = Number(item.qty) || 0;
     return sum + (unitPrice - unitCost) * qty;
   }, 0);
+
+  const total = getSaleTotal(sale);
+  const remaining = Number(sale.remaining) || 0;
+  if (total > 0 && remaining > 0) {
+    const paid =
+      typeof sale.paid === "number"
+        ? Math.max(0, Number(sale.paid) || 0)
+        : Math.max(0, total - remaining);
+    const collectedRatio = Math.min(1, paid / total);
+    return fullGross * collectedRatio;
+  }
+
+  return fullGross;
 }
 
 function createEmptyState() {
@@ -65,6 +78,7 @@ function createEmptyState() {
     sales: [],
     expenses: [],
     debts: [],
+    supplierDebts: [],
     capital: 0,
   };
 }
@@ -85,6 +99,7 @@ function loadInitialState() {
       sales: Array.isArray(parsed.sales) ? parsed.sales : [],
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
       debts: Array.isArray(parsed.debts) ? parsed.debts : [],
+      supplierDebts: Array.isArray(parsed.supplierDebts) ? parsed.supplierDebts : [],
       capital: Number(parsed.capital) || 0,
     };
   } catch {
@@ -102,6 +117,7 @@ export default function App() {
   const [sales, setSales] = useState(initial.sales);
   const [expenses, setExpenses] = useState(initial.expenses);
   const [debts, setDebts] = useState(initial.debts);
+  const [supplierDebts, setSupplierDebts] = useState(initial.supplierDebts);
   const [capital, setCapital] = useState(initial.capital);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState("");
@@ -126,13 +142,14 @@ export default function App() {
         sales,
         expenses,
         debts,
+        supplierDebts,
         capital,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (err) {
       console.error("Failed to save state:", err);
     }
-  }, [shop, activeTab, date, products, sales, expenses, debts, capital]);
+  }, [shop, activeTab, date, products, sales, expenses, debts, supplierDebts, capital]);
 
   const handleRegister = (shopData) => {
     setShop(shopData);
@@ -141,6 +158,7 @@ export default function App() {
     setSales([]);
     setExpenses([]);
     setDebts([]);
+    setSupplierDebts([]);
     setCapital(0);
     showToast("Ganacsiga si guul leh ayaa loo diiwaangeliyey.");
   };
@@ -152,6 +170,7 @@ export default function App() {
     setSales([]);
     setExpenses([]);
     setDebts([]);
+    setSupplierDebts([]);
     setCapital(0);
     setSidebarOpen(false);
     localStorage.removeItem(STORAGE_KEY);
@@ -225,6 +244,43 @@ export default function App() {
     showToast("Lacagta daynta waa la qabtay.");
   };
 
+  const handleAddSupplierDebt = (entry) => {
+    const total = Math.max(0, Number(entry.total) || 0);
+    const paid = Math.min(total, Math.max(0, Number(entry.paid) || 0));
+    const remaining = Math.max(0, total - paid);
+    setSupplierDebts((prev) => [
+      {
+        id: `sd-${Date.now()}`,
+        wholesaler: (entry.wholesaler || "").trim() || "Tukaan jumlo",
+        phone: (entry.phone || "").trim(),
+        note: (entry.note || "").trim(),
+        total,
+        paid,
+        remaining,
+        date: entry.date || getTodayStr(),
+      },
+      ...prev,
+    ]);
+    showToast("Daynta tukaanka jumlada waa la diiwaangeliyey.");
+  };
+
+  const handlePaySupplierDebt = (id, payAmount) => {
+    setSupplierDebts((prev) =>
+      prev.map((sd) => {
+        if (sd.id !== id) return sd;
+        const paidSoFar = (Number(sd.paid) || 0) + payAmount;
+        const remainingNow = Math.max(0, (Number(sd.remaining) || 0) - payAmount);
+        return { ...sd, paid: paidSoFar, remaining: remainingNow };
+      })
+    );
+    showToast("Lacagta daynta jumlada waa la bixiyey.");
+  };
+
+  const handleDeleteSupplierDebt = (id) => {
+    setSupplierDebts((prev) => prev.filter((sd) => sd.id !== id));
+    showToast("Diiwaanka daynta jumlada waa la tirtiray.");
+  };
+
   const handleAddExpense = (exp) => {
     setExpenses((prev) => [
       { ...exp, id: `e-${Date.now()}`, date: exp.date || getTodayStr() },
@@ -245,6 +301,7 @@ export default function App() {
     if (Array.isArray(data.sales)) setSales(data.sales);
     if (Array.isArray(data.expenses)) setExpenses(data.expenses);
     if (Array.isArray(data.debts)) setDebts(data.debts);
+    if (Array.isArray(data.supplierDebts)) setSupplierDebts(data.supplierDebts);
     if (typeof data.capital === "number") setCapital(data.capital);
     showToast("Xogta backup-ka waa la soo celiyey.");
   };
@@ -256,9 +313,15 @@ export default function App() {
       sales,
       expenses,
       debts,
+      supplierDebts,
       capital,
     }),
-    [shop, products, sales, expenses, debts, capital]
+    [shop, products, sales, expenses, debts, supplierDebts, capital]
+  );
+
+  const missingDebtTotal = useMemo(
+    () => debts.reduce((sum, d) => sum + (Number(d.remaining) || 0), 0),
+    [debts]
   );
 
   const salesMetrics = useMemo(() => {
@@ -376,6 +439,8 @@ export default function App() {
               <SalesPage
                 date={date}
                 products={products}
+                missingDebtTotal={missingDebtTotal}
+                onOpenDebts={() => setActiveTab("debts")}
                 onCompleteSale={handleCompleteSale}
               />
             </>
@@ -395,7 +460,11 @@ export default function App() {
             <DebtsPage
               date={date}
               debts={debts}
+              supplierDebts={supplierDebts}
               onPayDebt={handlePayDebt}
+              onAddSupplierDebt={handleAddSupplierDebt}
+              onPaySupplierDebt={handlePaySupplierDebt}
+              onDeleteSupplierDebt={handleDeleteSupplierDebt}
             />
           )}
 
@@ -437,4 +506,3 @@ export default function App() {
     </div>
   );
 }
-
