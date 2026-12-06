@@ -79,7 +79,9 @@ function compressImageToDataUrl(file, maxSize = 260, quality = 0.72) {
 function isExpiredOrSoon(expiryDateStr, currentDateStr) {
   if (!expiryDateStr) return { expired: false, soon: false };
   const exp = new Date(String(expiryDateStr).slice(0, 10) + "T00:00:00");
-  const ref = new Date((currentDateStr || new Date().toISOString().slice(0, 10)).slice(0, 10) + "T00:00:00");
+  const ref = new Date(
+    (currentDateStr || new Date().toISOString().slice(0, 10)).slice(0, 10) + "T00:00:00"
+  );
   if (Number.isNaN(exp.getTime()) || Number.isNaN(ref.getTime())) {
     return { expired: false, soon: false };
   }
@@ -256,6 +258,32 @@ export default function ProductsPage({
     setEditingId(null);
   };
 
+  const runningLowItems = useMemo(() => {
+    return products.filter((p) => {
+      const stockVal = Number(p.stock) || 0;
+      const expStatus = isExpiredOrSoon(p.expiryDate, date);
+      return stockVal <= 5 || expStatus.expired || expStatus.soon;
+    });
+  }, [products, date]);
+
+  const recentIds = useMemo(() => {
+    return new Set(products.slice(0, 6).map((p) => p.id));
+  }, [products]);
+
+  const totalInventoryValue = useMemo(
+    () =>
+      products.reduce(
+        (sum, p) => sum + (Number(p.cost) || 0) * (Number(p.stock) || 0),
+        0
+      ),
+    [products]
+  );
+
+  const totalUnits = useMemo(
+    () => products.reduce((sum, p) => sum + (Number(p.stock) || 0), 0),
+    [products]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return products.filter((p) => {
@@ -269,36 +297,17 @@ export default function ProductsPage({
         return false;
       }
 
-      const stockVal = Number(p.stock) || 0;
-      const expStatus = isExpiredOrSoon(p.expiryDate, date);
-      if (stockFilter === "low") return stockVal > 0 && stockVal <= 5;
-      if (stockFilter === "out") return stockVal <= 0;
-      if (stockFilter === "expiring") return expStatus.expired || expStatus.soon;
+      if (stockFilter === "low") {
+        const stockVal = Number(p.stock) || 0;
+        const expStatus = isExpiredOrSoon(p.expiryDate, date);
+        return stockVal <= 5 || expStatus.expired || expStatus.soon;
+      }
+      if (stockFilter === "recent") {
+        return recentIds.has(p.id);
+      }
       return true;
     });
-  }, [products, filterText, stockFilter, typeFilter, date]);
-
-  const warningItems = useMemo(() => {
-    return products.filter((p) => {
-      const stockVal = Number(p.stock) || 0;
-      const expStatus = isExpiredOrSoon(p.expiryDate, date);
-      return stockVal <= 5 || expStatus.expired || expStatus.soon;
-    });
-  }, [products, date]);
-
-  const totalInventoryCost = useMemo(
-    () =>
-      products.reduce(
-        (sum, p) => sum + (Number(p.cost) || 0) * (Number(p.stock) || 0),
-        0
-      ),
-    [products]
-  );
-
-  const totalUnits = useMemo(
-    () => products.reduce((sum, p) => sum + (Number(p.stock) || 0), 0),
-    [products]
-  );
+  }, [products, filterText, stockFilter, typeFilter, date, recentIds]);
 
   return (
     <>
@@ -320,51 +329,58 @@ export default function ProductsPage({
           />
         </div>
 
-        <div className="top-filter-rows">
-          <div className="stock-filter-pills">
+        <div className="pro-filter-v3">
+          <div className="kpi-filter-grid">
             <button
               type="button"
-              className={`secondary-mini-btn ${stockFilter === "all" ? "active-filter" : ""}`}
+              className={`kpi-filter-card ${stockFilter === "all" ? "selected" : ""}`}
               onClick={() => setStockFilter("all")}
             >
-              Dhammaan ({products.length})
+              <span className="kpi-filter-count">{products.length}</span>
+              <span className="kpi-filter-title">Alaabta oo dhan</span>
             </button>
+
             <button
               type="button"
-              className={`secondary-mini-btn ${stockFilter === "low" ? "active-filter" : ""}`}
+              className={`kpi-filter-card ${stockFilter === "low" ? "selected" : ""}`}
               onClick={() => setStockFilter("low")}
             >
-              Kayd yar
+              <span className="kpi-filter-count">{runningLowItems.length}</span>
+              <span className="kpi-filter-title">Alaabta dhammaan rabta</span>
             </button>
+
             <button
               type="button"
-              className={`secondary-mini-btn ${stockFilter === "out" ? "active-filter" : ""}`}
-              onClick={() => setStockFilter("out")}
+              className="kpi-filter-card kpi-static-card"
+              onClick={() => setStockFilter("all")}
             >
-              Dhammaaday
+              <span className="kpi-filter-count">{money(totalInventoryValue)}</span>
+              <span className="kpi-filter-title">Qiimaha alaabta ganacsigaaga</span>
             </button>
+
             <button
               type="button"
-              className={`secondary-mini-btn ${stockFilter === "expiring" ? "active-filter" : ""}`}
-              onClick={() => setStockFilter("expiring")}
+              className={`kpi-filter-card ${stockFilter === "recent" ? "selected" : ""}`}
+              onClick={() => setStockFilter("recent")}
             >
-              Dhacaya / Dhacay
+              <span className="kpi-filter-count">{recentIds.size}</span>
+              <span className="kpi-filter-title">Alaabta mar dhaw lagu daray</span>
             </button>
           </div>
 
-          <div className="stock-filter-pills">
+          <div className="pill-scroll-row">
             <button
               type="button"
-              className={`secondary-mini-btn ${typeFilter === "all" ? "active-filter" : ""}`}
+              className={`cat-pill ${typeFilter === "all" ? "active" : ""}`}
               onClick={() => setTypeFilter("all")}
             >
-              Noocyada oo dhan
+              Dhammaan
             </button>
             {subCategories.map((sub) => (
               <button
                 key={sub}
                 type="button"
-                className={`secondary-mini-btn ${typeFilter === sub ? "active-filter" : ""}`}
+                className={`cat-pill ${typeFilter === sub ? "active" : ""}`}
                 onClick={() => setTypeFilter(sub)}
               >
                 {sub}
@@ -378,8 +394,8 @@ export default function ProductsPage({
         <div className="panel-heading">
           <h3>Liiska alaabta ({filteredProducts.length})</h3>
           <small>
-            Wadarta kaydka: <strong>{totalUnits} xabo</strong> • Qiimaha kaydka:{" "}
-            <strong>{money(totalInventoryCost)}</strong>
+            Wadarta kaydka: <strong>{totalUnits} xabo</strong> • Qiimaha alaabta:{" "}
+            <strong>{money(totalInventoryValue)}</strong>
           </small>
         </div>
 
@@ -668,22 +684,22 @@ export default function ProductsPage({
 
       <section className="content-panel bottom-stock-warning-panel">
         <div className="panel-heading">
-          <h3>⚠️ Digniinta kaydka & dhicidda alaabta ({warningItems.length})</h3>
+          <h3>⚠️ Digniinta kaydka yaraanaya & waqtiga dhicidda ({runningLowItems.length})</h3>
         </div>
-        {warningItems.length === 0 ? (
+        {runningLowItems.length === 0 ? (
           <p className="sales-empty-msg">
-            Kaydka oo dhan waa fiican yahay — ma jirto alaab kaydkeedu hooseeyo ama dhacday.
+            Kaydka oo dhan waa fiican yahay — ma jirto alaab yaraanaysa ama waqtiga digniinta u dhaw.
           </p>
         ) : (
           <div className="stock-warning-list">
-            {warningItems.map((item) => {
+            {runningLowItems.map((item) => {
               const stockVal = Number(item.stock) || 0;
               const expStatus = isExpiredOrSoon(item.expiryDate, date);
               const reasons = [];
               if (stockVal <= 0) reasons.push("Kaydku wuu dhammaaday (0 xabo)");
-              else if (stockVal <= 5) reasons.push(`Kaydku wuu yar yahay (${stockVal} xabo)`);
-              if (expStatus.expired) reasons.push(`Wuu dhacay (${item.expiryDate})`);
-              else if (expStatus.soon) reasons.push(`Wuxuu ku dhow yahay dhicid (${item.expiryDate})`);
+              else if (stockVal <= 5) reasons.push(`Kaydku wuu yaraanayaa (${stockVal} xabo)`);
+              if (expStatus.expired) reasons.push(`Waqtigii wuu dhacay (${item.expiryDate})`);
+              else if (expStatus.soon) reasons.push(`Waqtiga digniinta ayuu u dhaw yahay (${item.expiryDate})`);
 
               return (
                 <div key={item.id} className="stock-warning-item">
