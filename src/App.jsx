@@ -43,30 +43,21 @@ function getSaleTotal(sale) {
 }
 
 function getSaleGrossProfit(sale, products) {
-  if (!Array.isArray(sale.items)) return 0;
-  const fullGross = sale.items.reduce((sum, item) => {
-    const matchedProd = products.find((p) => p.id === item.id);
-    const unitCost =
-      typeof item.cost === "number"
-        ? Number(item.cost) || 0
-        : Number(matchedProd?.cost) || 0;
-    const unitPrice = Number(item.price) || Number(matchedProd?.price) || 0;
-    const qty = Number(item.qty) || 0;
-    return sum + (unitPrice - unitCost) * qty;
-  }, 0);
-
   const total = getSaleTotal(sale);
-  const remaining = Number(sale.remaining) || 0;
-  if (total > 0 && remaining > 0) {
-    const paid =
-      typeof sale.paid === "number"
-        ? Math.max(0, Number(sale.paid) || 0)
-        : Math.max(0, total - remaining);
-    const collectedRatio = Math.min(1, paid / total);
-    return fullGross * collectedRatio;
-  }
-
-  return fullGross;
+  const saleCost =
+    typeof sale.cost === "number"
+      ? Number(sale.cost) || 0
+      : Array.isArray(sale.items)
+      ? sale.items.reduce((sum, item) => {
+          const matchedProd = products.find((p) => p.id === item.id);
+          const unitCost =
+            typeof item.cost === "number"
+              ? Number(item.cost) || 0
+              : Number(matchedProd?.cost) || 0;
+          return sum + unitCost * (Number(item.qty) || 0);
+        }, 0)
+      : 0;
+  return total - saleCost;
 }
 
 function createEmptyState() {
@@ -506,3 +497,4 @@ export default function App() {
     </div>
   );
 }
+
