@@ -671,3 +671,17 @@ tbody td {
     font-size: 18px;
   }
 }
+
+.debt-warning-box {
+  background: #fff5f7;
+  border: 1.5px solid #f9a8d4;
+  border-left: 4px solid #e11d48;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  color: #9f1239;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.08);
+}

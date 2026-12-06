@@ -104,19 +104,19 @@ export default function SalesPage({
     if (isDebtSale) {
       if (!trimmedName && !trimmedPhone) {
         setFormError(
-          "Iibku waa dayn: fadlan geli magaca iyo lambarka macmiilka ka hor inta aan la dhammaystirin."
+          "Fadlan gali magaca iyo numberka macamilka"
         );
         return;
       }
       if (!trimmedName) {
         setFormError(
-          "Iibku waa dayn: fadlan geli magaca macmiilka ka hor inta aan la dhammaystirin."
+          "Fadlan gali magaca iyo numberka macamilka"
         );
         return;
       }
       if (!trimmedPhone) {
         setFormError(
-          "Iibku waa dayn: fadlan geli lambarka macmiilka ka hor inta aan la dhammaystirin."
+          "Fadlan gali magaca iyo numberka macamilka"
         );
         return;
       }
@@ -281,7 +281,7 @@ export default function SalesPage({
           </div>
 
           {formError && (
-            <p className="checkout-error-msg" role="alert">
+            <p className="debt-warning-box" role="alert">
               {formError}
             </p>
           )}
@@ -326,3 +326,4 @@ export default function SalesPage({
     </div>
   );
 }
+
