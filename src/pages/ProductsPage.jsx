@@ -258,17 +258,22 @@ export default function ProductsPage({
     setEditingId(null);
   };
 
-  const runningLowItems = useMemo(() => {
+  const lowStockItems = useMemo(() => {
+    return products.filter((p) => (Number(p.stock) || 0) <= 5);
+  }, [products]);
+
+  const expiringItems = useMemo(() => {
     return products.filter((p) => {
-      const stockVal = Number(p.stock) || 0;
       const expStatus = isExpiredOrSoon(p.expiryDate, date);
-      return stockVal <= 5 || expStatus.expired || expStatus.soon;
+      return expStatus.expired || expStatus.soon;
     });
   }, [products, date]);
 
-  const recentIds = useMemo(() => {
-    return new Set(products.slice(0, 6).map((p) => p.id));
-  }, [products]);
+  const warningItems = useMemo(() => {
+    const map = new Map();
+    [...lowStockItems, ...expiringItems].forEach((item) => map.set(item.id, item));
+    return Array.from(map.values());
+  }, [lowStockItems, expiringItems]);
 
   const totalInventoryValue = useMemo(
     () =>
@@ -298,16 +303,15 @@ export default function ProductsPage({
       }
 
       if (stockFilter === "low") {
-        const stockVal = Number(p.stock) || 0;
-        const expStatus = isExpiredOrSoon(p.expiryDate, date);
-        return stockVal <= 5 || expStatus.expired || expStatus.soon;
+        return (Number(p.stock) || 0) <= 5;
       }
-      if (stockFilter === "recent") {
-        return recentIds.has(p.id);
+      if (stockFilter === "expiring") {
+        const expStatus = isExpiredOrSoon(p.expiryDate, date);
+        return expStatus.expired || expStatus.soon;
       }
       return true;
     });
-  }, [products, filterText, stockFilter, typeFilter, date, recentIds]);
+  }, [products, filterText, stockFilter, typeFilter, date]);
 
   return (
     <>
@@ -337,16 +341,7 @@ export default function ProductsPage({
               onClick={() => setStockFilter("all")}
             >
               <span className="kpi-filter-count">{products.length}</span>
-              <span className="kpi-filter-title">Alaabta oo dhan</span>
-            </button>
-
-            <button
-              type="button"
-              className={`kpi-filter-card ${stockFilter === "low" ? "selected" : ""}`}
-              onClick={() => setStockFilter("low")}
-            >
-              <span className="kpi-filter-count">{runningLowItems.length}</span>
-              <span className="kpi-filter-title">Alaabta dhammaan rabta</span>
+              <span className="kpi-filter-title">Alaabta guud</span>
             </button>
 
             <button
@@ -355,16 +350,25 @@ export default function ProductsPage({
               onClick={() => setStockFilter("all")}
             >
               <span className="kpi-filter-count">{money(totalInventoryValue)}</span>
-              <span className="kpi-filter-title">Qiimaha alaabta ganacsigaaga</span>
+              <span className="kpi-filter-title">Qiimaha alaabta guud</span>
             </button>
 
             <button
               type="button"
-              className={`kpi-filter-card ${stockFilter === "recent" ? "selected" : ""}`}
-              onClick={() => setStockFilter("recent")}
+              className={`kpi-filter-card ${stockFilter === "low" ? "selected" : ""}`}
+              onClick={() => setStockFilter("low")}
             >
-              <span className="kpi-filter-count">{recentIds.size}</span>
-              <span className="kpi-filter-title">Alaabta mar dhaw lagu daray</span>
+              <span className="kpi-filter-count">{lowStockItems.length}</span>
+              <span className="kpi-filter-title">Alaabta yaraanaysa</span>
+            </button>
+
+            <button
+              type="button"
+              className={`kpi-filter-card ${stockFilter === "expiring" ? "selected" : ""}`}
+              onClick={() => setStockFilter("expiring")}
+            >
+              <span className="kpi-filter-count">{expiringItems.length}</span>
+              <span className="kpi-filter-title">Alaabta dhacaysa</span>
             </button>
           </div>
 
@@ -394,7 +398,7 @@ export default function ProductsPage({
         <div className="panel-heading">
           <h3>Liiska alaabta ({filteredProducts.length})</h3>
           <small>
-            Wadarta kaydka: <strong>{totalUnits} xabo</strong> • Qiimaha alaabta:{" "}
+            Wadarta kaydka: <strong>{totalUnits} xabo</strong> • Qiimaha alaabta guud:{" "}
             <strong>{money(totalInventoryValue)}</strong>
           </small>
         </div>
@@ -684,22 +688,22 @@ export default function ProductsPage({
 
       <section className="content-panel bottom-stock-warning-panel">
         <div className="panel-heading">
-          <h3>⚠️ Digniinta kaydka yaraanaya & waqtiga dhicidda ({runningLowItems.length})</h3>
+          <h3>⚠️ Digniinta kaydka yaraanaya & alaabta dhacaysa ({warningItems.length})</h3>
         </div>
-        {runningLowItems.length === 0 ? (
+        {warningItems.length === 0 ? (
           <p className="sales-empty-msg">
-            Kaydka oo dhan waa fiican yahay — ma jirto alaab yaraanaysa ama waqtiga digniinta u dhaw.
+            Kaydka oo dhan waa fiican yahay — ma jirto alaab yaraanaysa ama dhacaysa.
           </p>
         ) : (
           <div className="stock-warning-list">
-            {runningLowItems.map((item) => {
+            {warningItems.map((item) => {
               const stockVal = Number(item.stock) || 0;
               const expStatus = isExpiredOrSoon(item.expiryDate, date);
               const reasons = [];
               if (stockVal <= 0) reasons.push("Kaydku wuu dhammaaday (0 xabo)");
               else if (stockVal <= 5) reasons.push(`Kaydku wuu yaraanayaa (${stockVal} xabo)`);
               if (expStatus.expired) reasons.push(`Waqtigii wuu dhacay (${item.expiryDate})`);
-              else if (expStatus.soon) reasons.push(`Waqtiga digniinta ayuu u dhaw yahay (${item.expiryDate})`);
+              else if (expStatus.soon) reasons.push(`Waqtiga dhicidda ayuu u dhaw yahay (${item.expiryDate})`);
 
               return (
                 <div key={item.id} className="stock-warning-item">
