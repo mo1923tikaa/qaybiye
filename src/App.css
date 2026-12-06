@@ -813,3 +813,32 @@ tbody td {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.sales-summary-debt-card {
+  cursor: pointer;
+  border-color: #f9a8d4;
+  background: #fff5f7;
+}
+
+.sales-summary-value.debt {
+  color: #be123c;
+}
+
+.sales-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1024px) {
+  .sales-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .sales-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

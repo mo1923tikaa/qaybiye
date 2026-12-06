@@ -131,21 +131,6 @@ export default function SalesPage({
         date={date}
       />
 
-      <div className="sales-debt-banner">
-        <div className="sales-debt-banner-info">
-          <span className="sales-debt-banner-label">Daynta ka maqan</span>
-          <strong className="sales-debt-banner-value">
-            {money(missingDebtTotal)}
-          </strong>
-        </div>
-        <button
-          type="button"
-          className="sales-debt-banner-btn"
-          onClick={() => onOpenDebts && onOpenDebts()}
-        >
-          Fur bogga Dayn →
-        </button>
-      </div>
 
       <div className="sales-layout">
         <section className="sales-catalog-panel">
@@ -342,3 +327,4 @@ export default function SalesPage({
     </div>
   );
 }
+

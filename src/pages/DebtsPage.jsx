@@ -241,7 +241,7 @@ export default function DebtsPage({
       <section className="content-panel supplier-debts-section">
         <div className="panel-heading">
           <h3>
-            Daynta lagugu leeyahay (Tukaanka jumlada) • Harsan:{" "}
+            Daynta lagugu leeyahay • Harsan:{" "}
             {money(supplierTotals.remainingOwed)}
           </h3>
         </div>
@@ -403,3 +403,4 @@ export default function DebtsPage({
     </div>
   );
 }
+

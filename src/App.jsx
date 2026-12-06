@@ -426,6 +426,8 @@ export default function App() {
                 todaySales={salesMetrics.todaySales}
                 grossSales={salesMetrics.grossSales}
                 netProfitOrLoss={salesMetrics.netProfitOrLoss}
+                missingDebtTotal={missingDebtTotal}
+                onOpenDebts={() => setActiveTab("debts")}
               />
               <SalesPage
                 date={date}
@@ -497,4 +499,5 @@ export default function App() {
     </div>
   );
 }
+
 
