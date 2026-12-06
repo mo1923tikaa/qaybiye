@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+﻿import React, { useMemo, useState } from "react";
 import PageHeader from "../components/PageHeader";
 import { money } from "../utils/helpers";
 import "./SalesPage.css";
@@ -11,7 +11,9 @@ export default function SalesPage({
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState([]);
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [amountPaid, setAmountPaid] = useState("");
+  const [formError, setFormError] = useState("");
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -25,6 +27,7 @@ export default function SalesPage({
     const stock = Number(product.stock) || 0;
     if (stock <= 0) return;
 
+    setFormError("");
     setCart((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
@@ -48,6 +51,7 @@ export default function SalesPage({
   };
 
   const updateQty = (id, delta) => {
+    setFormError("");
     setCart((prev) =>
       prev
         .map((item) => {
@@ -64,7 +68,9 @@ export default function SalesPage({
   const clearCart = () => {
     setCart([]);
     setCustomerName("");
+    setCustomerPhone("");
     setAmountPaid("");
+    setFormError("");
   };
 
   const totalItemsCount = useMemo(
@@ -83,17 +89,44 @@ export default function SalesPage({
   );
 
   const paidNumber =
-    amountPaid === "" ? totalAmount : Math.max(0, Number(amountPaid) || 0);
+    amountPaid === "" ? 0 : Math.max(0, Number(amountPaid) || 0);
   const debtAmount = Math.max(0, totalAmount - paidNumber);
   const changeAmount = Math.max(0, paidNumber - totalAmount);
+  const isDebtSale = totalAmount > 0 && debtAmount > 0;
 
   const handleCheckout = (e) => {
     e.preventDefault();
     if (cart.length === 0) return;
 
+    const trimmedName = customerName.trim();
+    const trimmedPhone = customerPhone.trim();
+
+    if (isDebtSale) {
+      if (!trimmedName && !trimmedPhone) {
+        setFormError(
+          "Iibku waa dayn: fadlan geli magaca iyo lambarka macmiilka ka hor inta aan la dhammaystirin."
+        );
+        return;
+      }
+      if (!trimmedName) {
+        setFormError(
+          "Iibku waa dayn: fadlan geli magaca macmiilka ka hor inta aan la dhammaystirin."
+        );
+        return;
+      }
+      if (!trimmedPhone) {
+        setFormError(
+          "Iibku waa dayn: fadlan geli lambarka macmiilka ka hor inta aan la dhammaystirin."
+        );
+        return;
+      }
+    }
+
+    setFormError("");
     onCompleteSale({
       date,
-      customerName: customerName.trim() || "Macmiil caadi ah",
+      customerName: trimmedName || "Macmiil caadi ah",
+      customerPhone: trimmedPhone,
       items: cart,
       total: totalAmount,
       cost: totalCost,
@@ -199,12 +232,34 @@ export default function SalesPage({
 
           <div className="checkout-fields">
             <div className="checkout-field">
-              <label htmlFor="sale-customer">Magaca macmiilka</label>
+              <label htmlFor="sale-customer">
+                Magaca macmiilka {isDebtSale ? "(Qasab - Dayn)" : ""}
+              </label>
               <input
                 id="sale-customer"
                 type="text"
+                placeholder={isDebtSale ? "Geli magaca macmiilka..." : ""}
                 value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
+                onChange={(e) => {
+                  setCustomerName(e.target.value);
+                  if (formError) setFormError("");
+                }}
+              />
+            </div>
+
+            <div className="checkout-field">
+              <label htmlFor="sale-phone">
+                Lambarka macmiilka {isDebtSale ? "(Qasab - Dayn)" : ""}
+              </label>
+              <input
+                id="sale-phone"
+                type="tel"
+                placeholder={isDebtSale ? "Geli lambarka macmiilka..." : ""}
+                value={customerPhone}
+                onChange={(e) => {
+                  setCustomerPhone(e.target.value);
+                  if (formError) setFormError("");
+                }}
               />
             </div>
 
@@ -215,11 +270,21 @@ export default function SalesPage({
                 type="number"
                 min="0"
                 step="0.01"
+                placeholder={totalAmount > 0 ? totalAmount.toFixed(2) : "0.00"}
                 value={amountPaid}
-                onChange={(e) => setAmountPaid(e.target.value)}
+                onChange={(e) => {
+                  setAmountPaid(e.target.value);
+                  if (formError) setFormError("");
+                }}
               />
             </div>
           </div>
+
+          {formError && (
+            <p className="checkout-error-msg" role="alert">
+              {formError}
+            </p>
+          )}
 
           <div className="cart-summary-box">
             {debtAmount > 0 && (

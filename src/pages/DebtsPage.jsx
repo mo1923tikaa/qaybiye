@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+﻿import React, { useMemo, useState } from "react";
 import PageHeader from "../components/PageHeader";
 import { money } from "../utils/helpers";
 import "./DebtsPage.css";
@@ -14,8 +14,10 @@ export default function DebtsPage({
   const filteredDebts = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return debts;
-    return debts.filter((d) =>
-      (d.customer || "").toLowerCase().includes(q)
+    return debts.filter(
+      (d) =>
+        (d.customer || "").toLowerCase().includes(q) ||
+        (d.phone || "").toLowerCase().includes(q)
     );
   }, [debts, search]);
 
@@ -84,8 +86,8 @@ export default function DebtsPage({
           <input
             type="text"
             className="debt-filter-input"
-            aria-label="Raadi magaca macmiilka"
-            placeholder="Raadi magaca macmiilka.."
+            aria-label="Raadi magaca ama lambarka macmiilka"
+            placeholder="Raadi magac ama lambar.."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -96,6 +98,7 @@ export default function DebtsPage({
             <thead>
               <tr>
                 <th>Macmiilka</th>
+                <th>Lambarka</th>
                 <th>Taariikhda</th>
                 <th>Wadarta</th>
                 <th>La bixiyey</th>
@@ -114,6 +117,7 @@ export default function DebtsPage({
                     <td>
                       <strong>{debt.customer || "Macmiil"}</strong>
                     </td>
+                    <td>{debt.phone || "—"}</td>
                     <td>{debt.date || date}</td>
                     <td>{money(debt.total)}</td>
                     <td>{money(debt.paid)}</td>
@@ -161,7 +165,7 @@ export default function DebtsPage({
 
               {filteredDebts.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="table-empty">
+                  <td colSpan="8" className="table-empty">
                     Weli dayn lama diiwaangelin.
                   </td>
                 </tr>

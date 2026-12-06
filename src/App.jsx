@@ -1,60 +1,94 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import RegisterPage from "./pages/RegisterPage";
 import SalesPage from "./pages/SalesPage";
 import ProductsPage from "./pages/ProductsPage";
 import DebtsPage from "./pages/DebtsPage";
 import ExpensesPage from "./pages/ExpensesPage";
 import ReportsPage from "./pages/ReportsPage";
+import { SalesSummaryStrip, BottomNavBar } from "./components/BottomNavAndSalesSummary";
 import "./App.css";
 
-const STORAGE_KEY = "qaybiye_pos_state_v1";
-
-const DEFAULT_PRODUCTS = [
-  { id: "p-1", name: "cabitaan", price: 2, cost: 1, stock: 16 },
-  { id: "p-2", name: "bariis 25kg", price: 23, cost: 18, stock: 18 },
-];
+const STORAGE_KEY = "qaybiye_pos_state_v2";
+const LEGACY_STORAGE_KEY = "qaybiye_pos_state_v1";
 
 function getTodayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function getDaysElapsed(startDateStr, currentDateStr) {
+  if (!startDateStr || !currentDateStr) return 0;
+  const start = new Date(startDateStr.slice(0, 10) + "T00:00:00");
+  const current = new Date(currentDateStr.slice(0, 10) + "T00:00:00");
+  if (Number.isNaN(start.getTime()) || Number.isNaN(current.getTime())) return 0;
+  return Math.floor((current - start) / (1000 * 60 * 60 * 24));
+}
+
+function isExpenseDeducted(expense, currentDateStr) {
+  if (!expense) return false;
+  if (expense.type === "monthly") {
+    return getDaysElapsed(expense.date, currentDateStr) >= 30;
+  }
+  return true;
+}
+
+function getSaleTotal(sale) {
+  if (typeof sale.total === "number") return Number(sale.total) || 0;
+  if (Array.isArray(sale.items)) {
+    return sale.items.reduce(
+      (sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0),
+      0
+    );
+  }
+  return 0;
+}
+
+function getSaleGrossProfit(sale, products) {
+  if (!Array.isArray(sale.items)) return 0;
+  return sale.items.reduce((sum, item) => {
+    const matchedProd = products.find((p) => p.id === item.id);
+    const unitCost =
+      typeof item.cost === "number"
+        ? Number(item.cost) || 0
+        : Number(matchedProd?.cost) || 0;
+    const unitPrice = Number(item.price) || Number(matchedProd?.price) || 0;
+    const qty = Number(item.qty) || 0;
+    return sum + (unitPrice - unitCost) * qty;
+  }, 0);
+}
+
+function createEmptyState() {
+  return {
+    shop: null,
+    activeTab: "sales",
+    date: getTodayStr(),
+    products: [],
+    sales: [],
+    expenses: [],
+    debts: [],
+    capital: 0,
+  };
+}
+
 function loadInitialState() {
   try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return {
-        shop: null,
-        activeTab: "sales",
-        date: getTodayStr(),
-        products: DEFAULT_PRODUCTS,
-        sales: [],
-        expenses: [],
-        debts: [],
-        capital: 0,
-      };
+      return createEmptyState();
     }
     const parsed = JSON.parse(raw);
     return {
       shop: parsed.shop || null,
       activeTab: parsed.activeTab || "sales",
       date: parsed.date || getTodayStr(),
-      products: Array.isArray(parsed.products) ? parsed.products : DEFAULT_PRODUCTS,
+      products: Array.isArray(parsed.products) ? parsed.products : [],
       sales: Array.isArray(parsed.sales) ? parsed.sales : [],
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
       debts: Array.isArray(parsed.debts) ? parsed.debts : [],
       capital: Number(parsed.capital) || 0,
     };
   } catch {
-    return {
-      shop: null,
-      activeTab: "sales",
-      date: getTodayStr(),
-      products: DEFAULT_PRODUCTS,
-      sales: [],
-      expenses: [],
-      debts: [],
-      capital: 0,
-    };
+    return createEmptyState();
   }
 }
 
@@ -103,18 +137,32 @@ export default function App() {
   const handleRegister = (shopData) => {
     setShop(shopData);
     setActiveTab("sales");
+    setProducts([]);
+    setSales([]);
+    setExpenses([]);
+    setDebts([]);
+    setCapital(0);
     showToast("Ganacsiga si guul leh ayaa loo diiwaangeliyey.");
   };
 
   const handleLogout = () => {
     setShop(null);
+    setActiveTab("sales");
+    setProducts([]);
+    setSales([]);
+    setExpenses([]);
+    setDebts([]);
+    setCapital(0);
     setSidebarOpen(false);
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
   };
 
   const handleCompleteSale = (saleRecord) => {
     const newSale = {
       ...saleRecord,
       id: `s-${Date.now()}`,
+      date: saleRecord.date || getTodayStr(),
     };
 
     setSales((prev) => [newSale, ...prev]);
@@ -135,10 +183,11 @@ export default function App() {
         {
           id: `d-${Date.now()}`,
           customer: saleRecord.customerName,
+          phone: saleRecord.customerPhone || "",
           total: saleRecord.total,
           paid: saleRecord.paid,
           remaining: saleRecord.remaining,
-          date: saleRecord.date,
+          date: saleRecord.date || getTodayStr(),
         },
         ...prev,
       ]);
@@ -177,7 +226,10 @@ export default function App() {
   };
 
   const handleAddExpense = (exp) => {
-    setExpenses((prev) => [{ ...exp, id: `e-${Date.now()}` }, ...prev]);
+    setExpenses((prev) => [
+      { ...exp, id: `e-${Date.now()}`, date: exp.date || getTodayStr() },
+      ...prev,
+    ]);
     showToast("Kharashka waa la diiwaangeliyey.");
   };
 
@@ -208,6 +260,30 @@ export default function App() {
     }),
     [shop, products, sales, expenses, debts, capital]
   );
+
+  const salesMetrics = useMemo(() => {
+    const activeDateStr = date || getTodayStr();
+    const todaySales = sales
+      .filter((s) => (s.date || "").slice(0, 10) === activeDateStr)
+      .reduce((sum, s) => sum + getSaleTotal(s), 0);
+
+    const grossSales = sales.reduce((sum, s) => sum + getSaleTotal(s), 0);
+    const grossProfit = sales.reduce(
+      (sum, s) => sum + getSaleGrossProfit(s, products),
+      0
+    );
+    const totalExpenses = expenses
+      .filter((e) => isExpenseDeducted(e, activeDateStr))
+      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+    const netProfitOrLoss = grossProfit - totalExpenses;
+
+    return {
+      todaySales,
+      grossSales,
+      netProfitOrLoss,
+    };
+  }, [sales, products, expenses, date]);
 
   if (!shop) {
     return <RegisterPage onRegister={handleRegister} />;
@@ -248,30 +324,10 @@ export default function App() {
           <div className="shop-card">
             <div className="shop-avatar">{ownerInitial}</div>
             <div>
-              <strong>{shop.name || "Ganacsi"}</strong>
-              <small>{shop.category || "Dukaan"}</small>
+              <strong>{shop.name || ""}</strong>
+              <small>{shop.category || ""}</small>
             </div>
           </div>
-
-          <div className="nav-section-title">BOGAGGA</div>
-          <nav className="nav-list">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`nav-btn ${activeTab === item.id ? "active" : ""}`}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setSidebarOpen(false);
-                }}
-              >
-                <span>
-                  {item.icon} {item.label}
-                </span>
-                {activeTab === item.id && <span>›</span>}
-              </button>
-            ))}
-          </nav>
         </div>
 
         <div className="sidebar-footer">
@@ -288,7 +344,7 @@ export default function App() {
         </div>
       </aside>
 
-      <div className="main-content">
+      <div className="main-content pb-20">
         <header className="topbar">
           <div className="topbar-left">
             <button
@@ -299,7 +355,7 @@ export default function App() {
               ☰
             </button>
             <span>
-              Ku soo dhowow, <strong>{shop.ownerName || "Ganacsade"}</strong>
+              Ku soo dhowow, <strong>{shop.ownerName || ""}</strong>
             </span>
           </div>
 
@@ -311,11 +367,18 @@ export default function App() {
 
         <main className="page-content">
           {activeTab === "sales" && (
-            <SalesPage
-              date={date}
-              products={products}
-              onCompleteSale={handleCompleteSale}
-            />
+            <>
+              <SalesSummaryStrip
+                todaySales={salesMetrics.todaySales}
+                grossSales={salesMetrics.grossSales}
+                netProfitOrLoss={salesMetrics.netProfitOrLoss}
+              />
+              <SalesPage
+                date={date}
+                products={products}
+                onCompleteSale={handleCompleteSale}
+              />
+            </>
           )}
 
           {activeTab === "products" && (
@@ -361,7 +424,17 @@ export default function App() {
         </main>
       </div>
 
+      <BottomNavBar
+        activeTab={activeTab}
+        onSelectTab={(tabId) => {
+          setActiveTab(tabId);
+          setSidebarOpen(false);
+        }}
+        items={navItems}
+      />
+
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }
+
