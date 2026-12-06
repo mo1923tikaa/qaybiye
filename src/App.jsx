@@ -206,9 +206,28 @@ export default function App() {
     showToast("Iibka waa la dhammaystiray.");
   };
 
-  const handleAddProduct = (newProd) => {
-    setProducts((prev) => [{ ...newProd, id: `p-${Date.now()}` }, ...prev]);
-    showToast("Alaabta waa la kaydiyey.");
+  const handleAddProduct = (newProdOrList) => {
+    const items = Array.isArray(newProdOrList) ? newProdOrList : [newProdOrList];
+    const stamp = Date.now();
+    const created = items
+      .filter((item) => item && String(item.name || "").trim())
+      .map((item, idx) => ({
+        ...item,
+        name: String(item.name).trim(),
+        cost: Number(item.cost) || 0,
+        price: Number(item.price) || 0,
+        stock: Math.max(0, Number(item.stock) || 0),
+        image: item.image || "",
+        id: item.id || `p-${stamp}-${idx}`,
+      }));
+
+    if (created.length === 0) return;
+    setProducts((prev) => [...created, ...prev]);
+    showToast(
+      created.length > 1
+        ? `${created.length} alaab ayaa laga soo raray faylka.`
+        : "Alaabta waa la kaydiyey."
+    );
   };
 
   const handleUpdateProduct = (id, updatedFields) => {
@@ -499,5 +518,6 @@ export default function App() {
     </div>
   );
 }
+
 
 
