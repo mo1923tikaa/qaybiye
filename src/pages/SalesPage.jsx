@@ -281,9 +281,23 @@ export default function SalesPage({
           </div>
 
           {formError && (
-            <p className="debt-warning-box" role="alert">
-              {formError}
-            </p>
+            <div className="debt-warning-box" role="alert">
+              <div className="debt-warning-content">
+                <span className="debt-warning-icon" aria-hidden="true">⚠️</span>
+                <div>
+                  <div className="debt-warning-title">Digniin dayn</div>
+                  <div className="debt-warning-text">{formError}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="debt-warning-close"
+                aria-label="Xir digniinta"
+                onClick={() => setFormError("")}
+              >
+                ✕
+              </button>
+            </div>
           )}
 
           <div className="cart-summary-box">
@@ -326,4 +340,5 @@ export default function SalesPage({
     </div>
   );
 }
+
 
