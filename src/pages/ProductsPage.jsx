@@ -1,7 +1,27 @@
-﻿import React, { useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import PageHeader from "../components/PageHeader";
 import { money } from "../utils/helpers";
 import "./ProductsPage.css";
+
+const CATEGORY_PRESETS = {
+  Dharka: ["Shaati", "Fanaanad", "Surwaal", "Kabo", "Cabaayad / Go'"],
+  Farmashiyo: ["Kiniini", "Sharoobo", "Cirbad / Kareem", "Qalab caafimaad"],
+  Makhaayad: ["Cunto karis", "Cabitaan", "Quraac / Shaah", "Macmacaan"],
+  Dukaan: ["Raashin", "Cabitaan", "Nadaafad", "Waxyaabo kale"],
+  Supermarket: ["Raashin & Cunto", "Cabitaan", "Nadaafad", "Dharka & Qalab"],
+  Elektaroonig: ["Telefoon & Tablet", "Charger & Cable", "Audio & Accessories", "Qalab kale"],
+  Jumlo: ["Karton / Kiish", "Raashin jumlo", "Alaab isku jira"],
+};
+
+function getSubCategories(shopCategory) {
+  const clean = (shopCategory || "").trim();
+  if (CATEGORY_PRESETS[clean]) return CATEGORY_PRESETS[clean];
+  const matchedKey = Object.keys(CATEGORY_PRESETS).find((k) =>
+    clean.toLowerCase().includes(k.toLowerCase())
+  );
+  if (matchedKey) return CATEGORY_PRESETS[matchedKey];
+  return ["Nooca guud", "Kayd degdeg ah", "Alaab gaar ah"];
+}
 
 function parseCsvLine(line) {
   const result = [];
@@ -23,40 +43,99 @@ function parseCsvLine(line) {
   return result;
 }
 
+function compressImageToDataUrl(file, maxSize = 260, quality = 0.72) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const src = typeof reader.result === "string" ? reader.result : "";
+      if (!src) {
+        resolve("");
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || maxSize) * scale));
+        const h = Math.max(1, Math.round((img.height || maxSize) * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(src);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve(src);
+      img.src = src;
+    };
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(file);
+  });
+}
+
+function isExpiredOrSoon(expiryDateStr, currentDateStr) {
+  if (!expiryDateStr) return { expired: false, soon: false };
+  const exp = new Date(String(expiryDateStr).slice(0, 10) + "T00:00:00");
+  const ref = new Date((currentDateStr || new Date().toISOString().slice(0, 10)).slice(0, 10) + "T00:00:00");
+  if (Number.isNaN(exp.getTime()) || Number.isNaN(ref.getTime())) {
+    return { expired: false, soon: false };
+  }
+  const diffDays = Math.floor((exp - ref) / (1000 * 60 * 60 * 24));
+  return {
+    expired: diffDays < 0,
+    soon: diffDays >= 0 && diffDays <= 14,
+  };
+}
+
 export default function ProductsPage({
   date,
+  shopCategory = "",
   products = [],
   addProduct,
   updateProduct,
   deleteProduct,
 }) {
+  const subCategories = useMemo(() => getSubCategories(shopCategory), [shopCategory]);
+
   const [name, setName] = useState("");
+  const [subType, setSubType] = useState(() => subCategories[0] || "Nooca guud");
   const [cost, setCost] = useState("");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("");
+  const [expiryDate, setExpiryDate] = useState("");
   const [image, setImage] = useState("");
 
   const [filterText, setFilterText] = useState("");
   const [stockFilter, setStockFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [importStatus, setImportStatus] = useState("");
 
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({
     name: "",
+    subType: "",
     cost: "",
     price: "",
     stock: "",
+    expiryDate: "",
     image: "",
   });
 
-  const handleImageFile = (e, onLoaded) => {
+  useEffect(() => {
+    if (!subCategories.includes(subType)) {
+      setSubType(subCategories[0] || "Nooca guud");
+    }
+    setTypeFilter("all");
+  }, [subCategories]);
+
+  const handleImageFile = async (e, onLoaded) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      onLoaded(typeof reader.result === "string" ? reader.result : "");
-    };
-    reader.readAsDataURL(file);
+    const compressed = await compressImageToDataUrl(file);
+    onLoaded(compressed);
   };
 
   const handleCreate = (e) => {
@@ -65,9 +144,11 @@ export default function ProductsPage({
 
     addProduct({
       name: name.trim(),
+      subType: subType || subCategories[0] || "Nooca guud",
       cost: Number(cost) || 0,
       price: Number(price) || 0,
       stock: Math.max(0, Number(stock) || 0),
+      expiryDate: expiryDate || "",
       image,
     });
 
@@ -75,6 +156,7 @@ export default function ProductsPage({
     setCost("");
     setPrice("");
     setStock("");
+    setExpiryDate("");
     setImage("");
   };
 
@@ -116,12 +198,16 @@ export default function ProductsPage({
         const stockVal = hasCostCol
           ? Math.max(0, Number(cols[3]) || 0)
           : Math.max(0, Number(cols[2]) || 0);
+        const typeVal = cols[4] || subType || subCategories[0] || "Nooca guud";
+        const expVal = cols[5] || "";
 
         parsedItems.push({
           name: prodName,
+          subType: typeVal,
           cost: costVal,
           price: priceVal,
           stock: stockVal,
+          expiryDate: expVal,
           image: "",
         });
       });
@@ -143,9 +229,11 @@ export default function ProductsPage({
     setEditingId(product.id);
     setEditForm({
       name: product.name,
+      subType: product.subType || subCategories[0] || "Nooca guud",
       cost: String(product.cost ?? ""),
       price: String(product.price ?? ""),
       stock: String(product.stock ?? ""),
+      expiryDate: product.expiryDate || "",
       image: product.image || "",
     });
   };
@@ -158,9 +246,11 @@ export default function ProductsPage({
     if (!editForm.name.trim()) return;
     updateProduct(id, {
       name: editForm.name.trim(),
+      subType: editForm.subType || subCategories[0] || "Nooca guud",
       cost: Number(editForm.cost) || 0,
       price: Number(editForm.price) || 0,
       stock: Math.max(0, Number(editForm.stock) || 0),
+      expiryDate: editForm.expiryDate || "",
       image: editForm.image || "",
     });
     setEditingId(null);
@@ -169,14 +259,32 @@ export default function ProductsPage({
   const filteredProducts = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return products.filter((p) => {
-      const matchesName = !q || (p.name || "").toLowerCase().includes(q);
-      const stockVal = Number(p.stock) || 0;
+      const matchesName =
+        !q ||
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.subType || "").toLowerCase().includes(q);
       if (!matchesName) return false;
+
+      if (typeFilter !== "all" && (p.subType || "") !== typeFilter) {
+        return false;
+      }
+
+      const stockVal = Number(p.stock) || 0;
+      const expStatus = isExpiredOrSoon(p.expiryDate, date);
       if (stockFilter === "low") return stockVal > 0 && stockVal <= 5;
       if (stockFilter === "out") return stockVal <= 0;
+      if (stockFilter === "expiring") return expStatus.expired || expStatus.soon;
       return true;
     });
-  }, [products, filterText, stockFilter]);
+  }, [products, filterText, stockFilter, typeFilter, date]);
+
+  const warningItems = useMemo(() => {
+    return products.filter((p) => {
+      const stockVal = Number(p.stock) || 0;
+      const expStatus = isExpiredOrSoon(p.expiryDate, date);
+      return stockVal <= 5 || expStatus.expired || expStatus.soon;
+    });
+  }, [products, date]);
 
   const totalInventoryCost = useMemo(
     () =>
@@ -196,17 +304,270 @@ export default function ProductsPage({
     <>
       <PageHeader
         title="Alaabta & Kaydka"
-        subtitle="Diiwaangeli qiimaha soo gadashada, qiimaha iibka, sawirka, iyo tirada kaydka."
+        subtitle="Diiwaangeli qiimaha soo gadashada, qiimaha iibka, sawirka, taariikhda dhicidda, iyo tirada kaydka."
         date={date}
       />
 
+      <section className="content-panel top-filters-panel">
+        <div className="panel-heading">
+          <h3>Kala soocidda alaabta {shopCategory ? `(${shopCategory})` : ""}</h3>
+          <input
+            type="text"
+            className="product-search-input"
+            placeholder="Raadi magac ama nooc..."
+            value={filterText}
+            onChange={(e) => setFilterText(e.target.value)}
+          />
+        </div>
+
+        <div className="top-filter-rows">
+          <div className="stock-filter-pills">
+            <button
+              type="button"
+              className={`secondary-mini-btn ${stockFilter === "all" ? "active-filter" : ""}`}
+              onClick={() => setStockFilter("all")}
+            >
+              Dhammaan ({products.length})
+            </button>
+            <button
+              type="button"
+              className={`secondary-mini-btn ${stockFilter === "low" ? "active-filter" : ""}`}
+              onClick={() => setStockFilter("low")}
+            >
+              Kayd yar
+            </button>
+            <button
+              type="button"
+              className={`secondary-mini-btn ${stockFilter === "out" ? "active-filter" : ""}`}
+              onClick={() => setStockFilter("out")}
+            >
+              Dhammaaday
+            </button>
+            <button
+              type="button"
+              className={`secondary-mini-btn ${stockFilter === "expiring" ? "active-filter" : ""}`}
+              onClick={() => setStockFilter("expiring")}
+            >
+              Dhacaya / Dhacay
+            </button>
+          </div>
+
+          <div className="stock-filter-pills">
+            <button
+              type="button"
+              className={`secondary-mini-btn ${typeFilter === "all" ? "active-filter" : ""}`}
+              onClick={() => setTypeFilter("all")}
+            >
+              Noocyada oo dhan
+            </button>
+            {subCategories.map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                className={`secondary-mini-btn ${typeFilter === sub ? "active-filter" : ""}`}
+                onClick={() => setTypeFilter(sub)}
+              >
+                {sub}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="content-panel">
         <div className="panel-heading">
-          <h3>Ku dar alaab cusub</h3>
+          <h3>Liiska alaabta ({filteredProducts.length})</h3>
           <small>
             Wadarta kaydka: <strong>{totalUnits} xabo</strong> • Qiimaha kaydka:{" "}
             <strong>{money(totalInventoryCost)}</strong>
           </small>
+        </div>
+
+        <div className="products-showcase-grid">
+          {filteredProducts.map((p) => {
+            const isEditing = editingId === p.id;
+            const costVal = Number(p.cost) || 0;
+            const priceVal = Number(p.price) || 0;
+            const stockVal = Number(p.stock) || 0;
+            const unitProfit = priceVal - costVal;
+            const expStatus = isExpiredOrSoon(p.expiryDate, date);
+
+            return (
+              <div key={p.id} className="product-showcase-card">
+                <div className="product-showcase-media">
+                  {isEditing ? (
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) =>
+                        handleImageFile(e, (url) =>
+                          setEditForm({ ...editForm, image: url })
+                        )
+                      }
+                    />
+                  ) : p.image ? (
+                    <img
+                      src={p.image}
+                      alt={p.name}
+                      className="product-card-img"
+                    />
+                  ) : (
+                    <div className="product-card-placeholder">📦</div>
+                  )}
+                </div>
+
+                <div className="product-showcase-body">
+                  {isEditing ? (
+                    <>
+                      <input
+                        type="text"
+                        className="inline-input"
+                        value={editForm.name}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, name: e.target.value })
+                        }
+                      />
+                      <select
+                        className="inline-input"
+                        value={editForm.subType}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, subType: e.target.value })
+                        }
+                      >
+                        {subCategories.map((sub) => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="edit-mini-grid">
+                        <input
+                          type="number"
+                          step="0.01"
+                          placeholder="Soo gadasho"
+                          className="inline-input"
+                          value={editForm.cost}
+                          onChange={(e) =>
+                            setEditForm({ ...editForm, cost: e.target.value })
+                          }
+                        />
+                        <input
+                          type="number"
+                          step="0.01"
+                          placeholder="Iibka"
+                          className="inline-input"
+                          value={editForm.price}
+                          onChange={(e) =>
+                            setEditForm({ ...editForm, price: e.target.value })
+                          }
+                        />
+                        <input
+                          type="number"
+                          step="1"
+                          placeholder="Kaydka"
+                          className="inline-input"
+                          value={editForm.stock}
+                          onChange={(e) =>
+                            setEditForm({ ...editForm, stock: e.target.value })
+                          }
+                        />
+                        <input
+                          type="date"
+                          className="inline-input"
+                          value={editForm.expiryDate}
+                          onChange={(e) =>
+                            setEditForm({ ...editForm, expiryDate: e.target.value })
+                          }
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="product-card-top">
+                        <strong>{p.name}</strong>
+                        <span className="product-type-tag">
+                          {p.subType || "Nooca guud"}
+                        </span>
+                      </div>
+
+                      <div className="product-card-prices">
+                        <span>Iibka: <strong>{money(priceVal)}</strong></span>
+                        <span>Soo gadasho: {money(costVal)}</span>
+                        <span className={unitProfit >= 0 ? "profit-positive" : "profit-negative"}>
+                          Faa'iido: {money(unitProfit)}
+                        </span>
+                      </div>
+
+                      <div className="product-card-meta">
+                        <span className={`stock-badge ${stockVal <= 5 ? "low-stock" : ""}`}>
+                          Kayd: {stockVal} xabo
+                        </span>
+                        {p.expiryDate && (
+                          <span
+                            className={`expiry-badge ${
+                              expStatus.expired ? "expired" : expStatus.soon ? "soon" : ""
+                            }`}
+                          >
+                            Dhacaya: {p.expiryDate}
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  )}
+
+                  <div className="action-row">
+                    {isEditing ? (
+                      <>
+                        <button
+                          type="button"
+                          className="secondary-mini-btn"
+                          onClick={() => saveEdit(p.id)}
+                        >
+                          Kaydi
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary-mini-btn"
+                          onClick={cancelEdit}
+                        >
+                          Jooji
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="secondary-mini-btn"
+                          onClick={() => startEdit(p)}
+                        >
+                          Wax ka beddel
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary-mini-btn"
+                          onClick={() => deleteProduct(p.id)}
+                        >
+                          Tirtir
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {filteredProducts.length === 0 && (
+            <p className="table-empty">
+              Weli alaab lama diiwaangelin ama lama helin.
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="content-panel">
+        <div className="panel-heading">
+          <h3>Ku dar alaab cusub</h3>
         </div>
 
         <form className="product-form" onSubmit={handleCreate}>
@@ -218,6 +579,20 @@ export default function ProductsPage({
               onChange={(e) => setName(e.target.value)}
               required
             />
+          </div>
+
+          <div className="product-field">
+            <label>Nooca alaabta</label>
+            <select
+              value={subType}
+              onChange={(e) => setSubType(e.target.value)}
+            >
+              {subCategories.map((sub) => (
+                <option key={sub} value={sub}>
+                  {sub}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="product-field">
@@ -256,6 +631,15 @@ export default function ProductsPage({
           </div>
 
           <div className="product-field">
+            <label>Goorta ay dhacayso (Expiry)</label>
+            <input
+              type="date"
+              value={expiryDate}
+              onChange={(e) => setExpiryDate(e.target.value)}
+            />
+          </div>
+
+          <div className="product-field">
             <label>Sawirka alaabta</label>
             <input
               type="file"
@@ -271,7 +655,7 @@ export default function ProductsPage({
 
         <div className="csv-import-bar">
           <label className="csv-import-label">
-            <span>Soo rar Excel / CSV (Magaca, Qiimaha, Kaydka):</span>
+            <span>Soo rar Excel / CSV (Magaca, Soo gadasho, Iibka, Kaydka, Nooca, Dhicidda):</span>
             <input
               type="file"
               accept=".csv,text/csv"
@@ -282,218 +666,34 @@ export default function ProductsPage({
         </div>
       </section>
 
-      <section className="content-panel">
+      <section className="content-panel bottom-stock-warning-panel">
         <div className="panel-heading">
-          <h3>Liiska alaabta ({filteredProducts.length})</h3>
-          <div className="product-filter-controls">
-            <div className="stock-filter-pills">
-              <button
-                type="button"
-                className={`secondary-mini-btn ${stockFilter === "all" ? "active-filter" : ""}`}
-                onClick={() => setStockFilter("all")}
-              >
-                Dhammaan
-              </button>
-              <button
-                type="button"
-                className={`secondary-mini-btn ${stockFilter === "low" ? "active-filter" : ""}`}
-                onClick={() => setStockFilter("low")}
-              >
-                Kayd yar
-              </button>
-              <button
-                type="button"
-                className={`secondary-mini-btn ${stockFilter === "out" ? "active-filter" : ""}`}
-                onClick={() => setStockFilter("out")}
-              >
-                Dhammaaday
-              </button>
-            </div>
-            <input
-              type="text"
-              className="product-search-input"
-              placeholder="Raadi alaab..."
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-            />
+          <h3>⚠️ Digniinta kaydka & dhicidda alaabta ({warningItems.length})</h3>
+        </div>
+        {warningItems.length === 0 ? (
+          <p className="sales-empty-msg">
+            Kaydka oo dhan waa fiican yahay — ma jirto alaab kaydkeedu hooseeyo ama dhacday.
+          </p>
+        ) : (
+          <div className="stock-warning-list">
+            {warningItems.map((item) => {
+              const stockVal = Number(item.stock) || 0;
+              const expStatus = isExpiredOrSoon(item.expiryDate, date);
+              const reasons = [];
+              if (stockVal <= 0) reasons.push("Kaydku wuu dhammaaday (0 xabo)");
+              else if (stockVal <= 5) reasons.push(`Kaydku wuu yar yahay (${stockVal} xabo)`);
+              if (expStatus.expired) reasons.push(`Wuu dhacay (${item.expiryDate})`);
+              else if (expStatus.soon) reasons.push(`Wuxuu ku dhow yahay dhicid (${item.expiryDate})`);
+
+              return (
+                <div key={item.id} className="stock-warning-item">
+                  <strong>{item.name}</strong>
+                  <span>{reasons.join(" • ")}</span>
+                </div>
+              );
+            })}
           </div>
-        </div>
-
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Sawir</th>
-                <th>Alaabta</th>
-                <th>Soo gadasho</th>
-                <th>Iibka</th>
-                <th>Faa'iido / xabo</th>
-                <th>Kaydka</th>
-                <th>Ficil</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredProducts.map((p) => {
-                const isEditing = editingId === p.id;
-                const costVal = Number(p.cost) || 0;
-                const priceVal = Number(p.price) || 0;
-                const stockVal = Number(p.stock) || 0;
-                const unitProfit = priceVal - costVal;
-
-                return (
-                  <tr key={p.id}>
-                    <td>
-                      {isEditing ? (
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) =>
-                            handleImageFile(e, (url) =>
-                              setEditForm({ ...editForm, image: url })
-                            )
-                          }
-                        />
-                      ) : p.image ? (
-                        <img
-                          src={p.image}
-                          alt={p.name}
-                          className="product-thumb-img"
-                        />
-                      ) : (
-                        <span>—</span>
-                      )}
-                    </td>
-
-                    <td>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          className="inline-input"
-                          value={editForm.name}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, name: e.target.value })
-                          }
-                        />
-                      ) : (
-                        <strong>{p.name}</strong>
-                      )}
-                    </td>
-
-                    <td>
-                      {isEditing ? (
-                        <input
-                          type="number"
-                          step="0.01"
-                          className="inline-input small-num"
-                          value={editForm.cost}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, cost: e.target.value })
-                          }
-                        />
-                      ) : (
-                        money(costVal)
-                      )}
-                    </td>
-
-                    <td>
-                      {isEditing ? (
-                        <input
-                          type="number"
-                          step="0.01"
-                          className="inline-input small-num"
-                          value={editForm.price}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, price: e.target.value })
-                          }
-                        />
-                      ) : (
-                        <strong>{money(priceVal)}</strong>
-                      )}
-                    </td>
-
-                    <td>
-                      <span
-                        className={
-                          unitProfit >= 0 ? "profit-positive" : "profit-negative"
-                        }
-                      >
-                        {money(unitProfit)}
-                      </span>
-                    </td>
-
-                    <td>
-                      {isEditing ? (
-                        <input
-                          type="number"
-                          step="1"
-                          className="inline-input small-num"
-                          value={editForm.stock}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, stock: e.target.value })
-                          }
-                        />
-                      ) : (
-                        <span
-                          className={`stock-badge ${
-                            stockVal <= 5 ? "low-stock" : ""
-                          }`}
-                        >
-                          {stockVal} xabo
-                        </span>
-                      )}
-                    </td>
-
-                    <td>
-                      {isEditing ? (
-                        <div className="action-row">
-                          <button
-                            type="button"
-                            className="secondary-mini-btn"
-                            onClick={() => saveEdit(p.id)}
-                          >
-                            Kaydi
-                          </button>
-                          <button
-                            type="button"
-                            className="secondary-mini-btn"
-                            onClick={cancelEdit}
-                          >
-                            Jooji
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="action-row">
-                          <button
-                            type="button"
-                            className="secondary-mini-btn"
-                            onClick={() => startEdit(p)}
-                          >
-                            Wax ka beddel
-                          </button>
-                          <button
-                            type="button"
-                            className="secondary-mini-btn"
-                            onClick={() => deleteProduct(p.id)}
-                          >
-                            Tirtir
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {filteredProducts.length === 0 && (
-                <tr>
-                  <td colSpan="7" className="table-empty">
-                    Weli alaab lama diiwaangelin ama lama helin.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        )}
       </section>
     </>
   );

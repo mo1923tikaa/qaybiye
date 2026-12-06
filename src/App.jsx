@@ -461,6 +461,7 @@ export default function App() {
           {activeTab === "products" && (
             <ProductsPage
               date={date}
+              shopCategory={shop?.category || ""}
               products={products}
               addProduct={handleAddProduct}
               updateProduct={handleUpdateProduct}
@@ -518,6 +519,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
