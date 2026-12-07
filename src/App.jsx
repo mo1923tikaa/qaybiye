@@ -927,13 +927,22 @@ export default function App() {
                 <form className="staff-add-form" onSubmit={handleAddStaff}>
                   <input
                     type="text"
+                    name="qaybiye_staff_user_x"
+                    autoComplete="off"
+                    readOnly
+                    onFocus={(e) => e.target.removeAttribute("readOnly")}
                     placeholder={lang === "en" ? "Staff name" : "Magaca shaqaalaha"}
                     value={staffNameInput}
                     onChange={(e) => setStaffNameInput(e.target.value)}
                     disabled={staffList.length >= 3}
                   />
                   <input
-                    type="password"
+                    type="text"
+                    name="qaybiye_staff_code_x"
+                    autoComplete="off"
+                    readOnly
+                    onFocus={(e) => e.target.removeAttribute("readOnly")}
+                    style={{ WebkitTextSecurity: staffPassInput ? "disc" : "none" }}
                     placeholder={lang === "en" ? "Staff password" : "Password shaqaalaha"}
                     value={staffPassInput}
                     onChange={(e) => setStaffPassInput(e.target.value)}
@@ -1012,5 +1021,6 @@ export default function App() {
     </div>
   );
 }
+
 
 
