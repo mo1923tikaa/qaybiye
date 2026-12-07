@@ -681,7 +681,7 @@ export default function App() {
           <button
             type="button"
             className="choice-back-link"
-            onClick={handleLogout}
+            onClick={() => requestConfirmation(lang === "en" ? "Are you sure you want to log out?" : "Ma hubtaa inaad ka baxdo akoonka?", performLogout)}
           >
             Ka bax
           </button>
@@ -746,7 +746,7 @@ export default function App() {
         </div>
 
         <div className="sidebar-middle-logout">
-          <button type="button" className="logout-btn" onClick={handleLogout}>
+          <button type="button" className="logout-btn" onClick={() => requestConfirmation(lang === "en" ? "Are you sure you want to log out?" : "Ma hubtaa inaad ka baxdo akoonka?", performLogout)}>
             {lang === "en" ? "Logout" : "Ka bax"}
           </button>
         </div>
@@ -1021,6 +1021,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
