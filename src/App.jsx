@@ -248,7 +248,7 @@ export default function App() {
     }
   };
 
-  const handleLogout = () => {
+  const performLogout = () => {
     setShop(null);
     setRegShopName("");
     setRegOwnerName("");
@@ -434,7 +434,10 @@ export default function App() {
   };
 
   const handleDeleteSupplierDebt = (id) => {
-    setSupplierDebts((prev) => prev.filter((sd) => sd.id !== id));
+    requestConfirmation(
+      lang === "en" ? "Are you sure you want to delete this?" : "Ma hubtaa inaad tirtirto?",
+      () => {
+        setSupplierDebts((prev) => prev.filter((sd) => sd.id !== id));
     showToast(lang === "en" ? "Deleted." : "Waa la tirtiray.");
   };
 
@@ -1021,6 +1024,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
