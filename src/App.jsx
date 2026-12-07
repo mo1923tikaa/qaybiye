@@ -439,6 +439,8 @@ export default function App() {
       () => {
         setSupplierDebts((prev) => prev.filter((sd) => sd.id !== id));
     showToast(lang === "en" ? "Deleted." : "Waa la tirtiray.");
+      }
+    );
   };
 
   const handleAddProduct = (newProdOrList) => {
