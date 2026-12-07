@@ -1440,3 +1440,64 @@ textarea:disabled {
   border: 0 !important;
   pointer-events: none !important;
 }
+
+/* Prevent horizontal scrolling on mobile and tablet across all tables */
+@media (max-width: 900px) {
+  .debts-table-wrap,
+  .table-wrap,
+  .content-panel table,
+  table {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  table thead {
+    display: none !important;
+  }
+
+  table,
+  table tbody,
+  table tr,
+  table td {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  table tr {
+    background: #fffafa !important;
+    border: 1.5px solid #f5c2d7 !important;
+    border-radius: 14px !important;
+    padding: 12px !important;
+    margin-bottom: 12px !important;
+    box-shadow: 0 2px 8px rgba(190, 24, 93, 0.05) !important;
+  }
+
+  table td {
+    padding: 6px 2px !important;
+    border: none !important;
+    border-bottom: 1px dashed #fbcfe8 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  table td:last-child {
+    border-bottom: none !important;
+    padding-top: 10px !important;
+  }
+
+  table td .action-row,
+  table td .debt-pay-form {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+
+  table td .debt-pay-input {
+    flex: 1 1 110px !important;
+    min-width: 90px !important;
+  }
+}
