@@ -438,7 +438,7 @@ export default function App() {
       lang === "en" ? "Are you sure you want to delete this?" : "Ma hubtaa inaad tirtirto?",
       () => {
         setSupplierDebts((prev) => prev.filter((sd) => sd.id !== id));
-    showToast(lang === "en" ? "Deleted." : "Waa la tirtiray.");
+        showToast(lang === "en" ? "Supplier debt deleted." : "Dayntii lagugu lahaa waa la tirtiray.");
       }
     );
   };
@@ -1026,6 +1026,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
