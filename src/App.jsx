@@ -68,7 +68,7 @@ function createEmptyState() {
     activeStaffName: "",
     staffList: [],
     lang: "so",
-    activeTab: "sales",
+    activeTab: "debts_receivable",
     date: getTodayStr(),
     products: [],
     sales: [],
@@ -93,7 +93,7 @@ function loadInitialState() {
       activeStaffName: parsed.activeStaffName || "",
       staffList: Array.isArray(parsed.staffList) ? parsed.staffList : [],
       lang: parsed.lang === "en" ? "en" : "so",
-      activeTab: parsed.activeTab || "sales",
+      activeTab: parsed.activeTab || "debts_receivable",
       date: parsed.date || getTodayStr(),
       products: Array.isArray(parsed.products) ? parsed.products : [],
       sales: Array.isArray(parsed.sales) ? parsed.sales : [],
@@ -242,7 +242,7 @@ export default function App() {
     setWorkspaceMode(pendingMode);
     setShowModeChoice(false);
     if (pendingMode === "debt_only") {
-      setActiveTab("debts");
+      setActiveTab("debts_receivable");
     } else {
       setActiveTab("sales");
     }
@@ -694,7 +694,18 @@ export default function App() {
   const isStaff = currentUserRole === "staff";
 
   const navItems = isDebtOnlyMode
-    ? [{ id: "debts", label: lang === "en" ? "Debts" : "Dayn", icon: "🤝" }]
+    ? [
+        {
+          id: "debts_receivable",
+          label: lang === "en" ? "Owed to You" : "Daynta aad leedahay",
+          icon: "📤",
+        },
+        {
+          id: "debts_payable",
+          label: lang === "en" ? "You Owe" : "Daynta lagugu leeyahay",
+          icon: "📥",
+        },
+      ]
     : isStaff
     ? [{ id: "sales", label: lang === "en" ? "Sales" : "Iibi", icon: "🛒" }]
     : [
@@ -789,6 +800,7 @@ export default function App() {
             <DebtsPage
               date={date}
               mode="debt_only"
+              section={activeTab === "debts_payable" ? "payable" : "receivable"}
               debts={debts}
               supplierDebts={supplierDebts}
               onAddDebt={handleAddDebtDirect}
@@ -1000,4 +1012,5 @@ export default function App() {
     </div>
   );
 }
+
 
