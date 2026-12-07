@@ -1429,3 +1429,14 @@ textarea:disabled {
 .sales-search-input {
   max-width: 240px !important;
 }
+
+.autofill-decoy-input {
+  position: absolute !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}

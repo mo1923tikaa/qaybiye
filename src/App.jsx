@@ -250,6 +250,12 @@ export default function App() {
 
   const handleLogout = () => {
     setShop(null);
+    setRegShopName("");
+    setRegOwnerName("");
+    setRegCategory("Dharka");
+    setRegPassword("");
+    setRegConfirmPassword("");
+    setRegError("");
     setWorkspaceMode(null);
     setPendingMode(null);
     setShowModeChoice(false);
@@ -532,7 +538,27 @@ export default function App() {
   if (!shop) {
     return (
       <div className="reg-shell">
-        <form className="reg-card" onSubmit={handleRegisterSubmit}>
+        <form
+          className="reg-card"
+          onSubmit={handleRegisterSubmit}
+          autoComplete="off"
+        >
+          <input
+            type="text"
+            name="prevent_autofill_user"
+            autoComplete="username"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="autofill-decoy-input"
+          />
+          <input
+            type="password"
+            name="prevent_autofill_pass"
+            autoComplete="current-password"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="autofill-decoy-input"
+          />
           <div className="brand-row">
             <div className="brand-logo">Q</div>
             <div>
@@ -974,3 +1000,4 @@ export default function App() {
     </div>
   );
 }
+
