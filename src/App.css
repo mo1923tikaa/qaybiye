@@ -1344,3 +1344,88 @@ tbody td {
 .debts-top-actions {
   margin-bottom: 12px;
 }
+
+/* Unified modern input & select styling across the entire app */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background-color: #fffafa !important;
+  color: #4c0519 !important;
+  border: 1.5px solid #f5c2d7 !important;
+  border-radius: 12px !important;
+  padding: 11px 14px !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  outline: none !important;
+  box-shadow: 0 2px 6px rgba(190, 24, 93, 0.04) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+select:hover,
+textarea:hover {
+  border-color: #ec4899 !important;
+  background-color: #ffffff !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+select:focus,
+textarea:focus {
+  border-color: #e11d48 !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 3.5px rgba(225, 29, 72, 0.15) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9d7586 !important;
+  opacity: 1;
+}
+
+select {
+  padding-right: 38px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23be123c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 16px 16px !important;
+  cursor: pointer;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background-color: #fdf2f8 !important;
+  border-color: #fbcfe8 !important;
+  color: #9ca3af !important;
+  cursor: not-allowed !important;
+  opacity: 0.75;
+}
+
+.lang-select {
+  width: auto !important;
+  min-width: 68px;
+  padding: 6px 28px 6px 10px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+.discount-price-input,
+.debt-pay-input {
+  width: 110px !important;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+}
+
+.debt-filter-input,
+.sales-search-input {
+  max-width: 240px !important;
+}
