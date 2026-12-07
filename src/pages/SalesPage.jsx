@@ -6,8 +6,6 @@ import "./SalesPage.css";
 export default function SalesPage({
   date,
   products = [],
-  missingDebtTotal = 0,
-  onOpenDebts,
   onCompleteSale,
 }) {
   const [search, setSearch] = useState("");
@@ -16,6 +14,7 @@ export default function SalesPage({
   const [customerPhone, setCustomerPhone] = useState("");
   const [amountPaid, setAmountPaid] = useState("");
   const [formError, setFormError] = useState("");
+  const [discountOpenId, setDiscountOpenId] = useState(null);
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -67,12 +66,20 @@ export default function SalesPage({
     );
   };
 
+  const updateItemPrice = (id, newPrice) => {
+    const parsed = Math.max(0, Number(newPrice) || 0);
+    setCart((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, price: parsed } : item))
+    );
+  };
+
   const clearCart = () => {
     setCart([]);
     setCustomerName("");
     setCustomerPhone("");
     setAmountPaid("");
     setFormError("");
+    setDiscountOpenId(null);
   };
 
   const totalItemsCount = useMemo(
@@ -130,7 +137,6 @@ export default function SalesPage({
         subtitle="Guji alaabta si aad ugu darto biilka macmiilka."
         date={date}
       />
-
 
       <div className="sales-layout">
         <section className="sales-catalog-panel">
@@ -194,6 +200,27 @@ export default function SalesPage({
                       {money(item.price)} × {item.qty} ={" "}
                       {money(item.price * item.qty)}
                     </small>
+                    <button
+                      type="button"
+                      className="discount-trigger-btn"
+                      onClick={() =>
+                        setDiscountOpenId((prev) => (prev === item.id ? null : item.id))
+                      }
+                    >
+                      Qiima dhimis u samee
+                    </button>
+                    {discountOpenId === item.id && (
+                      <div className="discount-edit-row">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          className="discount-price-input"
+                          value={item.price}
+                          onChange={(e) => updateItemPrice(item.id, e.target.value)}
+                        />
+                      </div>
+                    )}
                   </div>
                   <div className="qty-controls">
                     <button
@@ -327,4 +354,3 @@ export default function SalesPage({
     </div>
   );
 }
-
